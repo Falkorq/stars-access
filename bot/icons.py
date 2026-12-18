@@ -1,0 +1,130 @@
+"""Curated Telegram Android UI icon set from https://t.me/addemoji/TgAndroidIcons."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+PACK_NAME = "TgAndroidIcons"
+PACK_URL = "https://t.me/addemoji/TgAndroidIcons"
+
+
+@dataclass(frozen=True, slots=True)
+class Icon:
+    id: str
+    fallback: str
+
+    @property
+    def html(self) -> str:
+        return f'<tg-emoji emoji-id="{self.id}">{self.fallback}</tg-emoji>'
+
+    def __str__(self) -> str:
+        return self.html
+
+
+SEND = Icon("5875465628285931233", "✈️")
+STAR = Icon("5958376256788502078", "⭐")
+STAR_OUTLINE = Icon("5956561749070057536", "⭐")
+STAR_SPARKLE = Icon("5956148757899776734", "✨")
+GIFT_SOLID = Icon("6032937473162614352", "🎁")
+GIFT = Icon("5875180111744995604", "🎁")
+SETTINGS = Icon("5877260593903177342", "⚙️")
+SLIDERS = Icon("5875431869842985304", "🎛")
+LIST = Icon("5875462364110787088", "📋")
+RETURN = Icon("5875082500023258804", "↩️")
+BACK = Icon("5877629862306385808", "◀️")
+SHARE = Icon("5877468380125990242", "📤")
+SEARCH = Icon("5874960879434338403", "🔎")
+CHECK = Icon("5825794181183836432", "✓")
+LAYERS = Icon("5924720918826848520", "📦")
+PIE = Icon("5875291072225087249", "📊")
+CLIP = Icon("5877495434124988415", "📎")
+LINK = Icon("5877465816030515018", "🔗")
+LINK_SPARKLE = Icon("5765071340847501478", "🔗")
+EXPORT_UP = Icon("5877540355187937244", "📤")
+DOWNLOAD = Icon("5877307202888273539", "📥")
+FOLDER = Icon("6017174676898321263", "📁")
+TAG = Icon("5985433648810171091", "🏷")
+TAG_SOLID = Icon("5987802868734760945", "🏷")
+TRASH = Icon("5879915802815107172", "🗑")
+COPY = Icon("5877301185639091664", "📋")
+EDIT = Icon("5879841310902324730", "✏️")
+USER_CIRCLE = Icon("5879770735999717115", "👤")
+USER_ADD = Icon("5877530150345641603", "👤")
+JOIN = Icon("5954175920506933873", "🚪")
+RENEW = Icon("5877410604225924969", "🔄")
+RESET = Icon("5845943483382110702", "♻️")
+ALERT = Icon("5879813604068298387", "❗")
+BAN = Icon("5872829476143894491", "⛔")
+HELP = Icon("5873121512445187130", "❓")
+INFO = Icon("5879785854284599288", "ℹ️")
+CLOCK = Icon("5776213190387961618", "🕒")
+REMINDER = Icon("5985616167740379273", "⏰")
+OK_CIRCLE = Icon("5776375003280838798", "✅")
+CLOSE_CIRCLE = Icon("5778527486270770928", "❌")
+PLUS_CIRCLE = Icon("5775937998948404844", "➕")
+TREND_CIRCLE = Icon("5776219138917668486", "📈")
+GLOBE = Icon("5879585266426973039", "🌐")
+WARN = Icon("5881702736843511327", "⚠️")
+CLIPBOARD = Icon("5877597667231534929", "📋")
+LOCK = Icon("5879895758202735862", "🔒")
+UNLOCK = Icon("6034962180875490251", "🔓")
+KEY = Icon("6005570495603282482", "🔑")
+PHOTO = Icon("5775949822993371030", "🖼")
+BOT = Icon("5931415565955503486", "🤖")
+WRENCH = Icon("5988023995125993550", "🔧")
+PARTY = Icon("5994502837327892086", "🎉")
+WAVE = Icon("5994750571041525522", "👋")
+PALETTE = Icon("5814690801665446789", "🎨")
+WAND = Icon("5785326857587003471", "✨")
+BRUSH = Icon("5814327284223448001", "🖌")
+BELL = Icon("5909201569898827582", "🔔")
+BELL_OFF = Icon("5909123362839335003", "🔕")
+CHANNEL = Icon("5771695636411847302", "📢")
+CHANNEL_ADD = Icon("5771868281212245617", "➕")
+USER = Icon("5920344347152224466", "👤")
+USER_CHECK = Icon("5920052658743283381", "👤")
+USER_PLUS = Icon("5920090136627908485", "🤝")
+USER_BAN = Icon("5922712343011135025", "🚫")
+USER_SEARCH = Icon("5942826671290715541", "🔎")
+USERS = Icon("5942877472163892475", "👥")
+VERIFIED = Icon("5951665890079544884", "✅")
+RECEIPT = Icon("5956561916573782596", "🧾")
+CARD = Icon("5927169041595634481", "💳")
+WALLET = Icon("5769403330761593044", "👛")
+SHOP = Icon("5983399041197675256", "📚")
+NETWORK = Icon("5931347928810526429", "🎯")
+DIAMOND = Icon("5807465992363710697", "💎")
+VIP = Icon("6028530359975548369", "💎")
+CROWN = Icon("5807868868886009920", "👑")
+MONEY = Icon("5992430854909989581", "💰")
+REFUND = Icon("5897958754267174109", "💸")
+DOLLAR = Icon("5974217466270716579", "💵")
+EYE = Icon("5960714428394507968", "👁")
+EYE_OFF = Icon("5952055319059239589", "🙈")
+LINE_CHART = Icon("5994378914636500516", "📈")
+BAR_CHART = Icon("5931472654660800739", "📊")
+CALENDAR = Icon("5967412305338568701", "📅")
+TAG_REMOVE = Icon("5967355281057779430", "✖️")
+
+# Default TgAndroidIcons mapping for every customizable customer button
+DEFAULT_BUTTON_ICONS: dict[str, Icon] = {
+    "nav_catalog": SHOP,
+    "nav_subscriptions": KEY,
+    "nav_promo": TAG,
+    "nav_referral": USER_PLUS,
+    "nav_help": HELP,
+    "nav_language": GLOBE,
+    "back_home": RETURN,
+    "back_catalog": BACK,
+    "buy_tariff": STAR,
+    "buy_tariff_discount": STAR_SPARKLE,
+    "get_link": LINK_SPARKLE,
+    "renew": RENEW,
+    "copy_ref": COPY,
+    "share_ref": SHARE,
+    "apply_promo": TAG,
+    "remove_promo": TAG_REMOVE,
+    "join_channel": JOIN,
+}
+
+DEFAULT_CHANNEL_ICON = CHANNEL
+DEFAULT_BUNDLE_ICON = VIP

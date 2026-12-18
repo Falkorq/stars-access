@@ -1,0 +1,1 @@
+"""Stars access bot package."""
