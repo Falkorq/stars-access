@@ -161,7 +161,32 @@ def _panel_text(store: Store) -> str:
     )
 
 
-def _channel_text(channel: Channel, store: Store | None = None, *, notice: str = "") -> str:
+def _clean_bot_username(bot_username: str | None) -> str:
+    if not isinstance(bot_username, str):
+        return ""
+    cleaned = bot_username.strip().lstrip("@")
+    if not cleaned or not re.fullmatch(r"[A-Za-z0-9_]{3,64}", cleaned):
+        return ""
+    return cleaned
+
+
+def channel_deep_link(bot_username: str | None, chat_id: int) -> str:
+    uname = _clean_bot_username(bot_username)
+    if not uname:
+        return ""
+    return f"https://t.me/{uname}?start=ch_{chat_id}"
+
+
+def bundle_deep_link(bot_username: str | None, bundle_id: int) -> str:
+    uname = _clean_bot_username(bot_username)
+    if not uname:
+        return ""
+    return f"https://t.me/{uname}?start=bd_{bundle_id}"
+
+
+def _channel_text(
+    channel: Channel, store: Store | None = None, *, notice: str = "", bot_username: str = ""
+) -> str:
     tariffs = ", ".join(
         f"{days} дн. — {stars} ⭐" for days, stars in sorted(channel.prices.items())
     ) or "не настроены"
@@ -178,6 +203,8 @@ def _channel_text(channel: Channel, store: Store | None = None, *, notice: str =
             if c in locs and (locs[c].title or locs[c].description or locs[c].media_file_id)
         ]
         langs_line = f"\nЯзыки: <b>{', '.join(filled) if filled else 'базовый'}</b>"
+    link = channel_deep_link(bot_username, channel.chat_id)
+    link_line = f"\nСсылка: <code>{html.escape(link)}</code>" if link else ""
     header_notice = f"{ic.VERIFIED} <b>{html.escape(notice)}</b>\n\n" if notice else ""
     return (
         f"{header_notice}"
@@ -186,13 +213,15 @@ def _channel_text(channel: Channel, store: Store | None = None, *, notice: str =
         f"ID: <code>{channel.chat_id}</code>\n"
         f"Статус: {status}\n"
         f"Тарифы: {tariffs}"
-        f"{emoji_line}{style_line}{langs_line}"
+        f"{emoji_line}{style_line}{langs_line}{link_line}"
         f"</blockquote>\n\n"
         f"<b>Описание:</b>\n{description}"
     )
 
 
-def _channel_keyboard(channel: Channel, default_lang: str = DEFAULT_LANG) -> InlineKeyboardMarkup:
+def _channel_keyboard(
+    channel: Channel, default_lang: str = DEFAULT_LANG, *, bot_username: str = ""
+) -> InlineKeyboardMarkup:
     cid = channel.chat_id
     rows = [
         [
@@ -203,27 +232,34 @@ def _channel_keyboard(channel: Channel, default_lang: str = DEFAULT_LANG) -> Inl
                 style="primary",
             )
         ],
-        [
-            make_button("Тарифы", icon=ic.CARD, callback_data=f"adm:tariffs:{cid}"),
-            make_button("Прем-эмодзи", icon=ic.STAR_SPARKLE, callback_data=f"adm:che:{cid}"),
-        ],
-        [
-            make_button("Обыч.", callback_data=f"adm:chs:{cid}:none"),
-            make_button("Синий", callback_data=f"adm:chs:{cid}:primary", style="primary"),
-            make_button("Зелён.", callback_data=f"adm:chs:{cid}:success", style="success"),
-            make_button("Красн.", callback_data=f"adm:chs:{cid}:danger", style="danger"),
-        ],
-        [
-            make_button(
-                "Скрыть" if channel.enabled else "Показать",
-                icon=ic.EYE_OFF if channel.enabled else ic.EYE,
-                callback_data=f"adm:toggle:{cid}",
-                style="success" if not channel.enabled else None,
-            ),
-            make_button("Удалить", icon=ic.TRASH, callback_data=f"adm:chdel:{cid}", style="danger"),
-        ],
-        [make_button("К каналам", icon=ic.BACK, callback_data="adm:list")],
     ]
+    link = channel_deep_link(bot_username, cid)
+    if link:
+        rows.append([make_button("Скопировать ссылку", icon=ic.COPY, copy_text=link)])
+    rows.extend(
+        [
+            [
+                make_button("Тарифы", icon=ic.CARD, callback_data=f"adm:tariffs:{cid}"),
+                make_button("Прем-эмодзи", icon=ic.STAR_SPARKLE, callback_data=f"adm:che:{cid}"),
+            ],
+            [
+                make_button("Обыч.", callback_data=f"adm:chs:{cid}:none"),
+                make_button("Синий", callback_data=f"adm:chs:{cid}:primary", style="primary"),
+                make_button("Зелён.", callback_data=f"adm:chs:{cid}:success", style="success"),
+                make_button("Красн.", callback_data=f"adm:chs:{cid}:danger", style="danger"),
+            ],
+            [
+                make_button(
+                    "Скрыть" if channel.enabled else "Показать",
+                    icon=ic.EYE_OFF if channel.enabled else ic.EYE,
+                    callback_data=f"adm:toggle:{cid}",
+                    style="success" if not channel.enabled else None,
+                ),
+                make_button("Удалить", icon=ic.TRASH, callback_data=f"adm:chdel:{cid}", style="danger"),
+            ],
+            [make_button("К каналам", icon=ic.BACK, callback_data="adm:list")],
+        ]
+    )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -316,7 +352,7 @@ def _channels_keyboard(channels: list[Channel]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def _bundle_text(bundle: Bundle, store: Store, *, notice: str = "") -> str:
+def _bundle_text(bundle: Bundle, store: Store, *, notice: str = "", bot_username: str = "") -> str:
     tariffs = ", ".join(
         f"{days} дн. — {stars} ⭐" for days, stars in sorted(bundle.prices.items())
     ) or "не настроены"
@@ -326,6 +362,8 @@ def _bundle_text(bundle: Bundle, store: Store, *, notice: str = "") -> str:
         ch = store.channel(cid)
         ch_names.append(html.escape(ch.title) if ch else str(cid))
     channels_str = ", ".join(ch_names) or "не выбраны"
+    link = bundle_deep_link(bot_username, bundle.id)
+    link_line = f"\nСсылка: <code>{html.escape(link)}</code>" if link else ""
     header_notice = f"{ic.VERIFIED} <b>{html.escape(notice)}</b>\n\n" if notice else ""
     return (
         f"{header_notice}"
@@ -335,12 +373,15 @@ def _bundle_text(bundle: Bundle, store: Store, *, notice: str = "") -> str:
         f"Каналы ({len(bundle.channel_ids)}): {channels_str}\n"
         f"Тарифы: {tariffs}\n"
         f"Цвет кнопки: <b>{STYLE_LABELS.get(bundle.button_style, 'Стандартный')}</b>"
+        f"{link_line}"
         f"</blockquote>\n\n"
         f"<b>Описание:</b>\n{bundle.description or '(нет)'}"
     )
 
 
-def _bundle_keyboard(bundle: Bundle, default_lang: str = DEFAULT_LANG) -> InlineKeyboardMarkup:
+def _bundle_keyboard(
+    bundle: Bundle, default_lang: str = DEFAULT_LANG, *, bot_username: str = ""
+) -> InlineKeyboardMarkup:
     bid = bundle.id
     rows = [
         [
@@ -351,28 +392,35 @@ def _bundle_keyboard(bundle: Bundle, default_lang: str = DEFAULT_LANG) -> Inline
                 style="primary",
             )
         ],
-        [
-            make_button(f"Каналы ({len(bundle.channel_ids)})", icon=ic.CHANNEL, callback_data=f"adm:bd:ch:{bid}"),
-            make_button("Тарифы", icon=ic.CARD, callback_data=f"adm:bd:tar:{bid}"),
-        ],
-        [make_button("Прем-эмодзи кнопки", icon=ic.STAR_SPARKLE, callback_data=f"adm:bd:e:{bid}")],
-        [
-            make_button("Обыч.", callback_data=f"adm:bd:s:{bid}:none"),
-            make_button("Синий", callback_data=f"adm:bd:s:{bid}:primary", style="primary"),
-            make_button("Зелён.", callback_data=f"adm:bd:s:{bid}:success", style="success"),
-            make_button("Красн.", callback_data=f"adm:bd:s:{bid}:danger", style="danger"),
-        ],
-        [
-            make_button(
-                "Скрыть" if bundle.enabled else "Показать",
-                icon=ic.EYE_OFF if bundle.enabled else ic.EYE,
-                callback_data=f"adm:bd:tog:{bid}",
-                style="success" if not bundle.enabled else None,
-            ),
-            make_button("Удалить", icon=ic.TRASH, callback_data=f"adm:bd:del:{bid}", style="danger"),
-        ],
-        [make_button("К VIP-пакетам", icon=ic.BACK, callback_data="adm:bd:list")],
     ]
+    link = bundle_deep_link(bot_username, bid)
+    if link:
+        rows.append([make_button("Скопировать ссылку", icon=ic.COPY, copy_text=link)])
+    rows.extend(
+        [
+            [
+                make_button(f"Каналы ({len(bundle.channel_ids)})", icon=ic.CHANNEL, callback_data=f"adm:bd:ch:{bid}"),
+                make_button("Тарифы", icon=ic.CARD, callback_data=f"adm:bd:tar:{bid}"),
+            ],
+            [make_button("Прем-эмодзи кнопки", icon=ic.STAR_SPARKLE, callback_data=f"adm:bd:e:{bid}")],
+            [
+                make_button("Обыч.", callback_data=f"adm:bd:s:{bid}:none"),
+                make_button("Синий", callback_data=f"adm:bd:s:{bid}:primary", style="primary"),
+                make_button("Зелён.", callback_data=f"adm:bd:s:{bid}:success", style="success"),
+                make_button("Красн.", callback_data=f"adm:bd:s:{bid}:danger", style="danger"),
+            ],
+            [
+                make_button(
+                    "Скрыть" if bundle.enabled else "Показать",
+                    icon=ic.EYE_OFF if bundle.enabled else ic.EYE,
+                    callback_data=f"adm:bd:tog:{bid}",
+                    style="success" if not bundle.enabled else None,
+                ),
+                make_button("Удалить", icon=ic.TRASH, callback_data=f"adm:bd:del:{bid}", style="danger"),
+            ],
+            [make_button("К VIP-пакетам", icon=ic.BACK, callback_data="adm:bd:list")],
+        ]
+    )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -530,11 +578,49 @@ def build_admin_router(
         await state.clear()
         await _show_panel(message, store)
 
-    def _ch_kb(ch: Channel) -> InlineKeyboardMarkup:
-        return _channel_keyboard(ch, store.default_lang())
+    bot_username_cache: dict[str, str] = {}
 
-    def _bd_kb(bd: Bundle) -> InlineKeyboardMarkup:
-        return _bundle_keyboard(bd, store.default_lang())
+    async def _bot_username(bot: Any) -> str:
+        if "name" not in bot_username_cache and bot is not None:
+            with suppress(Exception):
+                me = await bot.get_me()
+                uname = _clean_bot_username(getattr(me, "username", None))
+                if uname:
+                    bot_username_cache["name"] = uname
+        return bot_username_cache.get("name", "")
+
+    def _ch_kb(ch: Channel, *, bot_username: str = "") -> InlineKeyboardMarkup:
+        return _channel_keyboard(ch, store.default_lang(), bot_username=bot_username)
+
+    def _bd_kb(bd: Bundle, *, bot_username: str = "") -> InlineKeyboardMarkup:
+        return _bundle_keyboard(bd, store.default_lang(), bot_username=bot_username)
+
+    def _target_bot(target: Message | CallbackQuery) -> Any:
+        if target.bot is not None:
+            return target.bot
+        if isinstance(target, CallbackQuery) and isinstance(target.message, Message):
+            return target.message.bot
+        return None
+
+    async def _render_channel_card(
+        target: Message | CallbackQuery, ch: Channel, *, notice: str = ""
+    ) -> None:
+        uname = await _bot_username(_target_bot(target))
+        await render_screen_message(
+            target,
+            _channel_text(ch, store, notice=notice, bot_username=uname),
+            reply_markup=_ch_kb(ch, bot_username=uname),
+        )
+
+    async def _render_bundle_card(
+        target: Message | CallbackQuery, bd: Bundle, *, notice: str = ""
+    ) -> None:
+        uname = await _bot_username(_target_bot(target))
+        await render_screen_message(
+            target,
+            _bundle_text(bd, store, notice=notice, bot_username=uname),
+            reply_markup=_bd_kb(bd, bot_username=uname),
+        )
 
     # ------------------------------------------------------------------
     # Channels CRUD & 8-language Localization
@@ -582,7 +668,7 @@ def build_admin_router(
         if not channel:
             await render_screen_message(query, "Канал не найден.", reply_markup=_panel_keyboard(store))
             return
-        await render_screen_message(query, _channel_text(channel, store), reply_markup=_ch_kb(channel))
+        await _render_channel_card(query, channel)
 
     @router.callback_query(F.data.startswith("adm:toggle:"))
     async def toggle_channel(query: CallbackQuery) -> None:
@@ -603,7 +689,7 @@ def build_admin_router(
         await _safe_answer(query, "Статус обновлён")
         updated = store.channel(channel_id)
         if updated:
-            await render_screen_message(query, _channel_text(updated, store), reply_markup=_ch_kb(updated))
+            await _render_channel_card(query, updated)
 
     @router.callback_query(F.data.startswith("adm:chdel:"))
     async def channel_delete_confirm(query: CallbackQuery) -> None:
@@ -699,9 +785,7 @@ def build_admin_router(
         await state.clear()
         ch = store.channel(cid)
         if ch:
-            await render_screen_message(
-                message, _channel_text(ch, store, notice="Эмодзи кнопки обновлён"), reply_markup=_ch_kb(ch)
-            )
+            await _render_channel_card(message, ch, notice="Эмодзи кнопки обновлён")
 
     @router.callback_query(F.data.startswith("adm:chs:"))
     async def channel_style_set(query: CallbackQuery) -> None:
@@ -722,7 +806,7 @@ def build_admin_router(
         await _safe_answer(query, "Цвет обновлён")
         ch = store.channel(cid)
         if ch:
-            await render_screen_message(query, _channel_text(ch, store), reply_markup=_ch_kb(ch))
+            await _render_channel_card(query, ch)
 
     # Localized channel editor + Live Preview
     @router.callback_query(F.data.startswith("adm:chloc:"))
@@ -954,10 +1038,8 @@ def build_admin_router(
         await state.clear()
         channel = store.channel(channel_id)
         if channel:
-            await render_screen_message(
-                message,
-                _channel_text(channel, store, notice="Канал добавлен! Настройте тарифы и включите показ."),
-                reply_markup=_ch_kb(channel),
+            await _render_channel_card(
+                message, channel, notice="Канал добавлен! Настройте тарифы и включите показ."
             )
 
     @router.message(AdminState.ADD_CHANNEL, owner_filter, F.forward_origin)
@@ -998,9 +1080,7 @@ def build_admin_router(
             text, markup = _channel_locale_view(store, ch, lang, notice="Название сохранено")
             await render_screen_message(message, text, reply_markup=markup)
         elif ch:
-            await render_screen_message(
-                message, _channel_text(ch, store, notice="Название сохранено"), reply_markup=_ch_kb(ch)
-            )
+            await _render_channel_card(message, ch, notice="Название сохранено")
 
     @router.message(AdminState.DESCRIPTION, owner_filter, _AdminTextFilter())
     async def description_value(message: Message, state: FSMContext) -> None:
@@ -1024,9 +1104,7 @@ def build_admin_router(
             text, markup = _channel_locale_view(store, ch, lang, notice="Описание сохранено")
             await render_screen_message(message, text, reply_markup=markup)
         elif ch:
-            await render_screen_message(
-                message, _channel_text(ch, store, notice="Описание сохранено"), reply_markup=_ch_kb(ch)
-            )
+            await _render_channel_card(message, ch, notice="Описание сохранено")
 
     @router.message(AdminState.TARIFFS, owner_filter, _AdminTextFilter())
     async def tariffs_value(message: Message, state: FSMContext) -> None:
@@ -1048,9 +1126,7 @@ def build_admin_router(
         await state.clear()
         ch = store.channel(cid)
         if ch:
-            await render_screen_message(
-                message, _channel_text(ch, store, notice="Тарифы сохранены"), reply_markup=_ch_kb(ch)
-            )
+            await _render_channel_card(message, ch, notice="Тарифы сохранены")
 
     @router.callback_query(F.data == "adm:banner")
     async def banner_start(query: CallbackQuery, state: FSMContext) -> None:
@@ -1131,9 +1207,7 @@ def build_admin_router(
             await message.answer(str(exc), reply_markup=_cancel_markup("adm:bd:list"))
             return
         await state.clear()
-        await render_screen_message(
-            message, _bundle_text(bd, store, notice="VIP-пакет создан"), reply_markup=_bd_kb(bd)
-        )
+        await _render_bundle_card(message, bd, notice="VIP-пакет создан")
 
     @router.callback_query(F.data.startswith("adm:bd:v:"))
     async def bundle_view(query: CallbackQuery, state: FSMContext) -> None:
@@ -1149,7 +1223,7 @@ def build_admin_router(
             await _safe_answer(query, "Пакет не найден", alert=True)
             return
         await _safe_answer(query)
-        await render_screen_message(query, _bundle_text(bd, store), reply_markup=_bd_kb(bd))
+        await _render_bundle_card(query, bd)
 
     async def _show_bundle_channels_pick(query: CallbackQuery, bid: int) -> None:
         bd = store.bundle(bid)
@@ -1236,9 +1310,7 @@ def build_admin_router(
         await state.clear()
         bd = store.bundle(bid)
         if bd:
-            await render_screen_message(
-                message, _bundle_text(bd, store, notice="Тарифы сохранены"), reply_markup=_bd_kb(bd)
-            )
+            await _render_bundle_card(message, bd, notice="Тарифы сохранены")
 
     @router.callback_query(F.data.startswith("adm:bd:tog:"))
     async def bundle_toggle(query: CallbackQuery) -> None:
@@ -1258,7 +1330,7 @@ def build_admin_router(
         await _safe_answer(query, "Статус обновлён")
         updated = store.bundle(bid)
         if updated:
-            await render_screen_message(query, _bundle_text(updated, store), reply_markup=_bd_kb(updated))
+            await _render_bundle_card(query, updated)
 
     @router.callback_query(F.data.startswith("adm:bd:e:"))
     async def bundle_emoji_start(query: CallbackQuery, state: FSMContext) -> None:
@@ -1300,9 +1372,7 @@ def build_admin_router(
         await state.clear()
         bd = store.bundle(bid)
         if bd:
-            await render_screen_message(
-                message, _bundle_text(bd, store, notice="Эмодзи кнопки обновлён"), reply_markup=_bd_kb(bd)
-            )
+            await _render_bundle_card(message, bd, notice="Эмодзи кнопки обновлён")
 
     @router.callback_query(F.data.startswith("adm:bd:s:"))
     async def bundle_style_set(query: CallbackQuery) -> None:
@@ -1323,7 +1393,7 @@ def build_admin_router(
         await _safe_answer(query, "Цвет обновлён")
         bd = store.bundle(bid)
         if bd:
-            await render_screen_message(query, _bundle_text(bd, store), reply_markup=_bd_kb(bd))
+            await _render_bundle_card(query, bd)
 
     @router.callback_query(F.data.startswith("adm:bd:del:"))
     async def bundle_del_confirm(query: CallbackQuery) -> None:

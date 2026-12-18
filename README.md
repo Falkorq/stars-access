@@ -12,7 +12,7 @@ Runs on Python 3.12, aiogram 3, and SQLite WAL with Docker support.
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![aiogram](https://img.shields.io/badge/aiogram-3.34-2CA5E0?style=flat-square&logo=telegram&logoColor=white)](https://docs.aiogram.dev/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](compose.yaml)
-[![Tests](https://img.shields.io/badge/tests-98_passed-2ea44f?style=flat-square)](#tests)
+[![Tests](https://img.shields.io/badge/tests-101_passed-2ea44f?style=flat-square)](#tests)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 
 <img src="docs/preview/overview.png" alt="Stars Access cover card" width="820" />
@@ -167,7 +167,7 @@ ruff check .
 pytest -q
 ```
 
-98 tests across 6 suites run automatically in [GitHub Actions](.github/workflows/ci.yml):
+101 tests across 6 suites run automatically in [GitHub Actions](.github/workflows/ci.yml):
 - `tests/test_e2e_user_payments.py`: 42 full-Dispatcher E2E tests (8 languages, EN default, deep links, media switching, promo races, Stars checkout, referrals, join requests, sweeps).
 - `tests/test_e2e_admin_security.py`: 15 full-Dispatcher E2E tests (multi-owner access, group/non-owner isolation, 8-lang editing, refunds, broadcasts, CSV, callback fuzzing).
 - `tests/test_automation.py`: win-back nudges, personal promo issuance, conversion stats, `.sqlite3.gz` integrity, local retention.

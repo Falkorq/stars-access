@@ -12,7 +12,7 @@ Self-hosted бот для продажи подписок на закрытые 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![aiogram](https://img.shields.io/badge/aiogram-3.34-2CA5E0?style=flat-square&logo=telegram&logoColor=white)](https://docs.aiogram.dev/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](compose.yaml)
-[![Tests](https://img.shields.io/badge/tests-98_passed-2ea44f?style=flat-square)](#тесты)
+[![Tests](https://img.shields.io/badge/tests-101_passed-2ea44f?style=flat-square)](#тесты)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
 
 <img src="docs/preview/overview.png" alt="Карточка Stars Access" width="820" />
@@ -167,7 +167,7 @@ ruff check .
 pytest -q
 ```
 
-98 тестов в 6 модулях прогоняются автоматически в [GitHub Actions](.github/workflows/ci.yml):
+101 тест в 6 модулях прогоняются автоматически в [GitHub Actions](.github/workflows/ci.yml):
 - `tests/test_e2e_user_payments.py`: 42 E2E-теста через полный Dispatcher (8 языков, сток EN, диплинки, медиа, гонки промокодов, оплата Stars, рефералка, заявки).
 - `tests/test_e2e_admin_security.py`: 15 E2E-тестов (мульти-владелец, изоляция групп и обычных юзеров, локализация, возвраты, рассылки, CSV, фаззинг коллбэков).
 - `tests/test_automation.py`: авто-дожимы, личные промокоды, конверсии, целостность `.sqlite3.gz`, локальная ротация.

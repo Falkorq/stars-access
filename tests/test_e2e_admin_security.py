@@ -1992,3 +1992,73 @@ async def test_malformed_admin_callbacks_never_raise() -> None:
             await h.click(OWNER_1, cb)
     finally:
         await h.close()
+
+
+@_async_test
+async def test_admin_cards_show_deep_links_cache_get_me_and_roundtrip_to_checkout() -> None:
+    h = BotHarness()
+    try:
+        cid = -1005556667778
+        h.session.register_channel(cid, "Secret Photos")
+        h.store.add_channel(cid, "Secret Photos")
+        h.store.update_channel(cid, description="Full archive", prices={30: 199}, enabled=True)
+        bd = h.store.add_bundle("All VIP")
+        h.store.toggle_bundle_channel(bd.id, cid)
+        h.store.update_bundle(bd.id, prices={30: 299}, enabled=True)
+
+        # Transient get_me failure must degrade cleanly without poisoning the username cache
+        fail_once = {"fail": True}
+
+        def _transient_get_me(method: Any) -> Exception | None:
+            if isinstance(method, GetMe) and fail_once["fail"]:
+                fail_once["fail"] = False
+                return RuntimeError("transient network error")
+            return None
+
+        h.session.error_hook = _transient_get_me
+        await h.click(OWNER_1, f"adm:channel:{cid}")
+        degraded_text, degraded_markup = h.last_view(OWNER_1)
+        assert "Secret Photos" in degraded_text
+        assert "Ссылка:" not in degraded_text
+        assert not any(b.copy_text is not None for b in all_buttons(degraded_markup))
+
+        # Next card render recovers, fetches get_me once, and caches it for subsequent views
+        h.session.error_hook = None
+        h.session.clear()
+        await h.click(OWNER_1, f"adm:channel:{cid}")
+        ch_text, ch_markup = h.last_view(OWNER_1)
+        assert_html_balanced(ch_text)
+        expected_ch_link = f"https://t.me/{BOT_USERNAME}?start=ch_{cid}"
+        assert f"<code>{expected_ch_link}</code>" in ch_text
+        ch_copy = [b for b in all_buttons(ch_markup) if b.copy_text is not None]
+        assert len(ch_copy) == 1
+        assert ch_copy[0].copy_text.text == expected_ch_link
+
+        await h.click(OWNER_1, f"adm:bd:v:{bd.id}")
+        bd_text, bd_markup = h.last_view(OWNER_1)
+        assert_html_balanced(bd_text)
+        expected_bd_link = f"https://t.me/{BOT_USERNAME}?start=bd_{bd.id}"
+        assert f"<code>{expected_bd_link}</code>" in bd_text
+        bd_copy = [b for b in all_buttons(bd_markup) if b.copy_text is not None]
+        assert len(bd_copy) == 1
+        assert bd_copy[0].copy_text.text == expected_bd_link
+
+        # get_me was called only once across both cards thanks to caching
+        assert len(h.session.calls_of(GetMe)) == 1
+
+        # Round-trip: customer opening the copied channel & bundle deep links lands straight on purchase cards
+        ch_payload = ch_copy[0].copy_text.text.split("?start=", 1)[1]
+        h.session.clear()
+        await h.send_message(NON_OWNER, f"/start {ch_payload}")
+        user_ch_text, user_ch_markup = h.last_view(NON_OWNER)
+        assert "Secret Photos" in user_ch_text
+        assert f"buy:ch:{cid}:30" in all_callbacks(user_ch_markup)
+
+        bd_payload = bd_copy[0].copy_text.text.split("?start=", 1)[1]
+        h.session.clear()
+        await h.send_message(NON_OWNER, f"/start {bd_payload}")
+        user_bd_text, user_bd_markup = h.last_view(NON_OWNER)
+        assert "All VIP" in user_bd_text
+        assert f"buy:bd:{bd.id}:30" in all_callbacks(user_bd_markup)
+    finally:
+        await h.close()
