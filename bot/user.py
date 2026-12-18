@@ -126,7 +126,7 @@ def build_user_router(store: Store, access: Access, owner_id: OwnerSpec = 0) -> 
         try:
             inv = await access.invite(user_id, chat_id)
             rows.append([sys_button(store, "join_channel", lang, url=inv)])
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             inv = html.escape(str(exc))
         rows.append([sys_button(store, "back_home", lang, callback_data="ui:home")])
         if target_msg.bot:
@@ -181,7 +181,7 @@ def build_user_router(store: Store, access: Access, owner_id: OwnerSpec = 0) -> 
                         )
                     ]
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 links.append(f"• <b>{html.escape(ctitle)}</b>: ({html.escape(str(exc))})")
         store.log_event(user_id, "promo_applied", target_id=bundle_id, meta=redeemed.code)
         btitle, _, _, _ = store.resolve_bundle_view(bundle, lang)

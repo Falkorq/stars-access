@@ -112,10 +112,8 @@ def _is_owner_cb(query: CallbackQuery, owner_ids: OwnerSpec) -> bool:
 
 
 async def _safe_ans(query: CallbackQuery, text: str = "", *, alert: bool = False) -> None:
-    try:
+    with suppress(TelegramAPIError):
         await query.answer(text, show_alert=alert)
-    except TelegramAPIError:
-        pass
 
 
 def _cancel_markup(back_cb: str) -> InlineKeyboardMarkup:
@@ -1615,12 +1613,12 @@ def build_ops_admin_router(
                             bot, uid, text_body, media_type=mtype, media_file_id=mfid, reply_markup=markup
                         )
                         sent += 1
-                    except Exception:  # noqa: BLE001
+                    except Exception:
                         failed += 1
                 except TelegramForbiddenError:
                     store.set_user_blocked(uid, True)
                     failed += 1
-                except Exception:  # noqa: BLE001
+                except Exception:
                     failed += 1
                 if idx % 25 == 0:
                     await _safe_edit_status(

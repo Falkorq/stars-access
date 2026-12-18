@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import re
+from contextlib import suppress
 from typing import Any
 
 from aiogram import F, Router
@@ -449,10 +450,8 @@ async def _show_panel(target: Message | CallbackQuery, store: Store) -> None:
 
 
 async def _safe_answer(query: CallbackQuery, text: str = "", *, alert: bool = False) -> None:
-    try:
+    with suppress(TelegramAPIError):
         await query.answer(text, show_alert=alert)
-    except TelegramAPIError:
-        pass
 
 
 def _extract_forwarded_channel(message: Message) -> tuple[int, str] | None:

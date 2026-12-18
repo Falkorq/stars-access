@@ -180,7 +180,7 @@ async def _deliver_purchase(
                         )
                     ]
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 link_lines.append(f"• <b>{html.escape(ctitle)}</b>: ({html.escape(str(exc))})")
         links_block = "\n".join(link_lines)
         target_id = bundle_id
@@ -204,7 +204,7 @@ async def _deliver_purchase(
             inv = await access.invite(user_id, chat_id)
             links_block = inv
             action_rows.append([sys_button(store, "join_channel", lang, url=inv)])
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             links_block = f"({html.escape(str(exc))})"
         target_id = chat_id
 

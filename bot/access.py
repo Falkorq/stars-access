@@ -7,7 +7,6 @@ and an active subscription in the store.
 
 # Network calls intentionally use a defensive catch-all so one unavailable
 # channel cannot stop the background access sweep.
-# ruff: noqa: BLE001, S110
 
 from __future__ import annotations
 
@@ -15,6 +14,7 @@ import asyncio
 import html
 import secrets
 import time
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -184,10 +184,8 @@ class Access:
             return
         channel = self.store.channel(chat_id)
         if channel is None:
-            try:
+            with suppress(Exception):
                 await self.bot.decline_chat_join_request(chat_id, user_id)
-            except Exception:
-                pass
             return
         sub = self.store.subscription(user_id, chat_id)
         active = sub is not None and int(sub.expires_at) > int(time.time())
@@ -272,7 +270,7 @@ class Access:
             lang = self._user_lang(item.user_id)
             title = html.escape(self._channel_title(item.chat_id, lang))
             markup = self._renew_markup(item.chat_id, lang)
-            try:
+            with suppress(Exception):
                 await self._send_custom_screen(
                     item.user_id,
                     "expired_notice",
@@ -281,8 +279,6 @@ class Access:
                     fallback_text=f"Срок подписки на {title} истёк.",
                     title=title,
                 )
-            except Exception:
-                pass
 
     def _renew_markup(self, chat_id: int, lang: str) -> InlineKeyboardMarkup:
         if hasattr(self.store, "button") and hasattr(self.store, "default_lang"):

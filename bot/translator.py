@@ -162,7 +162,7 @@ def validate_translation(source: str, candidate: str, *, is_html: bool = True) -
         try:
             checker.feed(candidate)
             checker.close()
-        except Exception:  # noqa: BLE001
+        except Exception:
             return False
         if not checker.valid or checker.stack:
             return False
@@ -348,7 +348,7 @@ async def translate_text(
                 )
                 if target_lang in batch:
                     return batch[target_lang]
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 LOGGER.warning("DeepSeek translation %s -> %s failed, falling back: %s", source_lang, target_lang, exc)
         return await _translate_mt(session, text, source_lang, target_lang, is_html=is_html)
     finally:
@@ -398,7 +398,7 @@ async def translate_to_all(
                 )
                 results.update(ai_results)
                 remaining = [lang for lang in remaining if lang not in results]
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 LOGGER.warning("DeepSeek batch translation failed, falling back to MT: %s", exc)
 
         if remaining:
@@ -407,7 +407,7 @@ async def translate_to_all(
                     results[lang] = await _translate_mt(
                         session, text, source_lang, lang, is_html=is_html
                     )
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     LOGGER.warning("Translation %s -> %s failed: %s", source_lang, lang, exc)
                     failed.append(lang)
 

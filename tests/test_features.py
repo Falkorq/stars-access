@@ -410,7 +410,7 @@ def test_tg_android_icons_theme_and_ux_polish() -> None:
     # Catalog shows starting price + owned checkmark + default TgAndroidIcons icon
     cat = build_catalog_view(store, "ru", user_id=50)
     ch_btn = cat.markup.inline_keyboard[0][0]
-    assert "✓ Pro Signals · от 50 ⭐" == ch_btn.text
+    assert ch_btn.text == "✓ Pro Signals · от 50 ⭐"
     assert ch_btn.icon_custom_emoji_id == ic.CHANNEL.id
 
     # Channel card shows active sub banner + "Enter promo code" button when no promo active

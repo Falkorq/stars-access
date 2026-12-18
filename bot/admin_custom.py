@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+from contextlib import suppress
 from typing import Any
 
 from aiogram import F, Router
@@ -85,10 +86,8 @@ def _is_owner_cb(query: CallbackQuery, owner_ids: OwnerSpec) -> bool:
 
 
 async def _safe_ans(query: CallbackQuery, text: str = "", *, alert: bool = False) -> None:
-    try:
+    with suppress(TelegramAPIError):
         await query.answer(text, show_alert=alert)
-    except TelegramAPIError:
-        pass
 
 
 def _cancel_markup(back_cb: str) -> InlineKeyboardMarkup:
